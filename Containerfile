@@ -68,13 +68,21 @@ RUN set -eux; \
     ls "/usr/lib/modules/${KVER}/extra/nvidia"
 
 # --- Drop the build toolchain again (image stays minimal) ---------------------------
-RUN dnf remove -y kernel-devel-matched gcc make rpm-build; \
+# clean_requirements_on_remove=False: plain `dnf remove` would cascade akmods ->
+# akmod-nvidia -> kmod-nvidia out of the rpmdb (akmods Requires: rpm-build), leaving
+# orphaned files. We keep the driver stack itself intact.
+RUN dnf remove -y --setopt=clean_requirements_on_remove=False \
+      kernel-devel-matched kernel-headers gcc cpp make rpm-build; \
     dnf clean all; \
-    rm -rf /var/cache/akmods /var/tmp/*
+    rm -rf /var/cache/akmods /var/tmp/* /run/dnf
 
 # --- Kernel arguments ---------------------------------------------------------------
 # `rpm-ostree kargs` cannot run during a container build; bootc reads kargs.d at install.
 COPY --chmod=0644 osbuild/kargs.d/30-nvidia.toml /usr/lib/bootc/kargs.d/30-nvidia.toml
+
+# --- sysusers + tmpfiles declarations (see files for rationale) ----------------------
+COPY --chmod=0644 osbuild/sysusers.d/rpmfusion-akmods.conf /usr/lib/sysusers.d/rpmfusion-akmods.conf
+COPY --chmod=0644 osbuild/tmpfiles.d/kinoite-nvidia.conf /usr/lib/tmpfiles.d/kinoite-nvidia.conf
 
 # --- Hygiene + official bootc lint (fails the build on stray state) -----------------
 RUN rm -rf /var/log/* /var/cache/dnf/ /tmp/* \
