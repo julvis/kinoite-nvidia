@@ -85,5 +85,5 @@ COPY --chmod=0644 osbuild/sysusers.d/rpmfusion-akmods.conf /usr/lib/sysusers.d/r
 COPY --chmod=0644 osbuild/tmpfiles.d/kinoite-nvidia.conf /usr/lib/tmpfiles.d/kinoite-nvidia.conf
 
 # --- Hygiene + official bootc lint (fails the build on stray state) -----------------
-RUN rm -rf /var/log/* /var/cache/dnf/ /tmp/* \
+RUN rm -rf /var/log/* /var/cache/dnf /var/lib/dnf/repos /tmp/* /run/dnf \
  && bootc container lint
