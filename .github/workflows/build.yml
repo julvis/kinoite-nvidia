@@ -1,0 +1,48 @@
+name: build
+
+# Daily rebuild + on push. Publishes ghcr.io/julvis/kinoite-nvidia :latest and :<FEDORA_MAJOR>.
+# ISO/GitHub-Release builds happen only on git tags — see release.yml (docs/adr/0006).
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * *"   # 04:17 UTC daily — picks up Fedora base + Nvidia driver updates
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  FEDORA_MAJOR: "45"   # single knob for Fedora version bumps (45 -> 46): also update Containerfile FROM default + docs
+  IMAGE_NAME: ghcr.io/julvis/kinoite-nvidia
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout (pinned)
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Build image
+        run: |
+          set -eux
+          sudo podman build \
+            --pull=newer \
+            --security-opt label=disable \
+            --build-arg FEDORA_MAJOR="${FEDORA_MAJOR}" \
+            -v /var/cache:/var/cache \
+            -t localhost/kinoite-nvidia:latest \
+            .
+
+      - name: Push to GHCR
+        run: |
+          set -eux
+          echo "${GITHUB_TOKEN}" | sudo podman login ghcr.io -u "${GITHUB_REPOSITORY_OWNER}" --password-stdin
+          sudo podman tag localhost/kinoite-nvidia:latest "${IMAGE_NAME}:latest"
+          sudo podman tag localhost/kinoite-nvidia:latest "${IMAGE_NAME}:${FEDORA_MAJOR}"
+          sudo podman push "${IMAGE_NAME}:latest"
+          sudo podman push "${IMAGE_NAME}:${FEDORA_MAJOR}"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

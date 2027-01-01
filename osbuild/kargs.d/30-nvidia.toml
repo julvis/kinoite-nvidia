@@ -1,0 +1,9 @@
+# Nvidia kernel arguments (bootc kargs.d) — consumed at bootc install/deployment time.
+# nouveau must stay off; modeset + fbdev for Wayland/KMS on Plasma.
+name = "nvidia"
+kargs = [
+    "rd.driver.blacklist=nouveau",
+    "modprobe.blacklist=nouveau",
+    "nvidia-drm.modeset=1",
+    "nvidia-drm.fbdev=1",
+]

@@ -1,0 +1,80 @@
+name: release
+
+# On git tag v*: build + push image (also tagged with the version), build installer ISO
+# via titanoboa, publish GitHub Release with ISO + image digests. (docs/adr/0006)
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  FEDORA_MAJOR: "45"
+  IMAGE_NAME: ghcr.io/julvis/kinoite-nvidia
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout (pinned)
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Build image
+        run: |
+          set -eux
+          sudo podman build \
+            --pull=newer \
+            --security-opt label=disable \
+            --build-arg FEDORA_MAJOR="${FEDORA_MAJOR}" \
+            -v /var/cache:/var/cache \
+            -t localhost/kinoite-nvidia:latest \
+            .
+
+      - name: Push to GHCR
+        run: |
+          set -eux
+          echo "${GITHUB_TOKEN}" | sudo podman login ghcr.io -u "${GITHUB_REPOSITORY_OWNER}" --password-stdin
+          for tag in latest "${FEDORA_MAJOR}" "${GITHUB_REF_NAME}"; do
+            sudo podman tag localhost/kinoite-nvidia:latest "${IMAGE_NAME}:${tag}"
+            sudo podman push "${IMAGE_NAME}:${tag}"
+          done
+          # collect digests for the release notes
+          {
+            echo "# Image digests for ${GITHUB_REF_NAME}"
+            for tag in latest "${FEDORA_MAJOR}" "${GITHUB_REF_NAME}"; do
+              d=$(sudo skopeo inspect --no-tags --creds "${GITHUB_REPOSITORY_OWNER}:${GITHUB_TOKEN}" --format '%{Digest}' "docker://${IMAGE_NAME}:${tag}")
+              echo "${IMAGE_NAME}:${tag} ${d}"
+            done
+          } > digests.txt
+          cat digests.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Login to GHCR for ISO builder (root podman)
+        run: |
+          set -eux
+          echo "${GITHUB_TOKEN}" | sudo podman login ghcr.io -u "${GITHUB_REPOSITORY_OWNER}" --password-stdin
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build installer ISO
+        uses: ublue-os/titanoboa@840217d97bd0bc9a52466508c54d8dda5c5ba2fd # v0.2
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}:${{ github.ref_name }}
+          container-image: ${{ env.IMAGE_NAME }}:${{ env.FEDORA_MAJOR }}
+          iso-dest: ${{ github.workspace }}/kinoite-nvidia-${{ github.ref_name }}-x86_64.iso
+
+      - name: Publish GitHub Release
+        run: |
+          set -eux
+          cp "${GITHUB_WORKSPACE}/docs/RELEASE_NOTES.md" release-notes.md
+          gh release create "${GITHUB_REF_NAME}" \
+            "kinoite-nvidia-${GITHUB_REF_NAME}-x86_64.iso" \
+            digests.txt \
+            --title "kinoite-nvidia ${GITHUB_REF_NAME}" \
+            --notes-file release-notes.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
