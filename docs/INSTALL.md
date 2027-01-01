@@ -25,9 +25,8 @@ Goal: a Fedora Kinoite 45 desktop with working Nvidia drivers on the RTX A1000 P
    sudo reboot
    ```
 
-   > New GHCR packages start **private**: make the package public once
-   > (GitHub → julvis/kinoite-nvidia → Packages → *kinoite-nvidia* → Package settings →
-   > *Change visibility* → Public), or log in before switching: `podman login ghcr.io -u julvis`.
+   > The GHCR package is public (it inherits the repo's visibility). If you ever flip it
+   > private, log in on the machine first: `podman login ghcr.io -u julvis`.
 
 ## Verify
 

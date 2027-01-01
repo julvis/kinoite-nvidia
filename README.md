@@ -41,7 +41,9 @@ Manual, per release (see `docs/adr/0007`).
 
 - Secure Boot must be **disabled** (modules are unsigned at this stage) — fixed by stage 3.
 - Suspend/resume with Nvidia needs the `xorg-x11-drv-nvidia-power` services; intentionally not enabled here (stage-1 scope is driver presence, see `docs/adr/0003`).
-- The GHCR package is created **private** by default: set *Packages → kinoite-nvidia → Package settings → Change visibility → Public* after the first push, or pull only with authentication.
+- The GHCR package inherits the repo's public visibility (verified empirically), so
+  clients can pull without login. If you ever make the repo/package private, every
+  pulling machine needs `podman login ghcr.io -u julvis` first.
 
 ## Docs
 
