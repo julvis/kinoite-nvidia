@@ -1,6 +1,6 @@
 # Nvidia kernel arguments (bootc kargs.d) — consumed at bootc install/deployment time.
 # nouveau must stay off; modeset + fbdev for Wayland/KMS on Plasma.
-name = "nvidia"
+# Schema note: F45-era bootc only accepts `kargs` / `match-architectures` keys.
 kargs = [
     "rd.driver.blacklist=nouveau",
     "modprobe.blacklist=nouveau",
