@@ -45,7 +45,7 @@ jobs:
           {
             echo "# Image digests for ${GITHUB_REF_NAME}"
             for tag in latest "${FEDORA_MAJOR}" "${GITHUB_REF_NAME}"; do
-              d=$(sudo skopeo inspect --no-tags --creds "${GITHUB_REPOSITORY_OWNER}:${GITHUB_TOKEN}" --format '%{Digest}' "docker://${IMAGE_NAME}:${tag}")
+              d=$(sudo skopeo inspect --no-tags --creds "${GITHUB_REPOSITORY_OWNER}:${GITHUB_TOKEN}" "docker://${IMAGE_NAME}:${tag}" | python3 -c "import json,sys;print(json.load(sys.stdin)['Digest'])")
               echo "${IMAGE_NAME}:${tag} ${d}"
             done
           } > digests.txt
