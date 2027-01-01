@@ -67,23 +67,23 @@ RUN set -eux; \
     rm -rf /tmp/akmodsout "/tmp/akmodsbuild"*; \
     ls "/usr/lib/modules/${KVER}/extra/nvidia"
 
-# --- Drop the build toolchain again (image stays minimal) ---------------------------
-# clean_requirements_on_remove=False: plain `dnf remove` would cascade akmods ->
-# akmod-nvidia -> kmod-nvidia out of the rpmdb (akmods Requires: rpm-build), leaving
-# orphaned files. We keep the driver stack itself intact.
-RUN dnf remove -y --setopt=clean_requirements_on_remove=False \
-      kernel-devel-matched kernel-headers gcc cpp make rpm-build; \
+# --- Drop the build chain: sealed design has NO client-side builds -------------------
+# akmods hard-requires kernel-devel-matched + gcc/make/rpm-build (conditional deps),
+# so slimming is only possible by removing akmods/akmod-nvidia themselves, keeping
+# the pre-built kmod-nvidia (rpmdb entry from --justdb) + userland. All future module
+# changes come as fresh image builds (and get signed in stage 3) — never on the client.
+RUN dnf remove -y \
+      akmods akmod-nvidia xorg-x11-drv-nvidia-kmodsrc \
+      kernel-devel-matched kernel-headers gcc cpp make rpm-build dwarves; \
     dnf clean all; \
-    rm -rf /var/cache/akmods /var/tmp/* /run/dnf
+    userdel akmodsbuild 2>/dev/null || true; userdel akmods 2>/dev/null || true; \
+    rm -rf /usr/src/akmods /usr/src/kernels /var/cache/akmods /var/tmp/*
 
 # --- Kernel arguments ---------------------------------------------------------------
 # `rpm-ostree kargs` cannot run during a container build; bootc reads kargs.d at install.
 COPY --chmod=0644 osbuild/kargs.d/30-nvidia.toml /usr/lib/bootc/kargs.d/30-nvidia.toml
 
-# --- sysusers + tmpfiles declarations (see files for rationale) ----------------------
-COPY --chmod=0644 osbuild/sysusers.d/rpmfusion-akmods.conf /usr/lib/sysusers.d/rpmfusion-akmods.conf
-COPY --chmod=0644 osbuild/tmpfiles.d/kinoite-nvidia.conf /usr/lib/tmpfiles.d/kinoite-nvidia.conf
 
 # --- Hygiene + official bootc lint (fails the build on stray state) -----------------
-RUN rm -rf /var/log/* /var/cache/dnf /var/lib/dnf/repos /tmp/* /run/dnf \
+RUN rm -rf /var/log/* /var/cache/dnf /var/cache/ldconfig /var/cache/libdnf5 /var/lib/dnf /tmp/* /run/dnf \
  && bootc container lint
