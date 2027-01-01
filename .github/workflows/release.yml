@@ -61,10 +61,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build installer ISO
-        uses: ublue-os/titanoboa@840217d97bd0bc9a52466508c54d8dda5c5ba2fd # v0.2
+        uses: ublue-os/titanoboa@cb43b4bd9a015fa70dd12a92668fb8d928128416 # main 2026-11-28
+        # v0.2 tag is broken: its Justfile needs `set lists` with just >=1.60.
+        # main implements the container-native ISO contract (kernel in /usr/lib/modules/*/vmlinuz).
         with:
           image-ref: ${{ env.IMAGE_NAME }}:${{ github.ref_name }}
-          container-image: ${{ env.IMAGE_NAME }}:${{ env.FEDORA_MAJOR }}
           iso-dest: ${{ github.workspace }}/kinoite-nvidia-${{ github.ref_name }}-x86_64.iso
 
       - name: Publish GitHub Release

@@ -10,3 +10,11 @@ Why: tag-gated ISOs avoid ~365 ISO builds/year and give install media a stable v
 - osbuild image-builder-action (`generic-iso`) — more official, fewer real-world examples for custom remixes/enrollment hooks today.
 - ISO on every daily build — CI/storage churn for media nobody flashes.
 - No custom ISO at all — kept as explicit fallback, not primary.
+## Addendum (during implementation, Jan 2027)
+
+titanoboa `v0.2` proved unusable on current runners (its Justfile predates `set lists`
+in just >=1.60; the project's own release CI also fails). Re-pinned to `main`
+(cb43b4bd, Nov 2026), which builds ISOs via the container-native ISO contract instead.
+Consequence discovered there: the contract **requires shim** in the image's boot media,
+so the shim-free stage-3 image ships **no ISO of its own** — the stage-2 ISO is the
+installer (`bootc switch` to sealed after db-key enrollment). ADR 0004 unaffected.
