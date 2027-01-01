@@ -1,7 +1,7 @@
 name: release
 
-# On git tag v*: build + push image (also tagged with the version), build installer ISO
-# via titanoboa, publish GitHub Release with ISO + image digests. (docs/adr/0006)
+# On git tag v*: build + push image (also tagged with the version), publish GitHub
+# Release with image digests. No custom ISO — see docs/adr/0006 (containers-first).
 
 on:
   push:
@@ -53,27 +53,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Login to GHCR for ISO builder (root podman)
-        run: |
-          set -eux
-          echo "${GITHUB_TOKEN}" | sudo podman login ghcr.io -u "${GITHUB_REPOSITORY_OWNER}" --password-stdin
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build installer ISO
-        uses: ublue-os/titanoboa@cb43b4bd9a015fa70dd12a92668fb8d928128416 # main 2026-11-28
-        # v0.2 tag is broken: its Justfile needs `set lists` with just >=1.60.
-        # main implements the container-native ISO contract (kernel in /usr/lib/modules/*/vmlinuz).
-        with:
-          image-ref: ${{ env.IMAGE_NAME }}:${{ github.ref_name }}
-          iso-dest: ${{ github.workspace }}/kinoite-nvidia-${{ github.ref_name }}-x86_64.iso
-
+      # No custom ISO (docs/adr/0006): releases ship image digests; install media is
+      # the official Fedora Kinoite ISO + `bootc switch`.
       - name: Publish GitHub Release
         run: |
           set -eux
           cp "${GITHUB_WORKSPACE}/docs/RELEASE_NOTES.md" release-notes.md
           gh release create "${GITHUB_REF_NAME}" \
-            "kinoite-nvidia-${GITHUB_REF_NAME}-x86_64.iso" \
             digests.txt \
             --title "kinoite-nvidia ${GITHUB_REF_NAME}" \
             --notes-file release-notes.md

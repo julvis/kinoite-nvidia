@@ -4,7 +4,7 @@ Fedora Kinoite 45 + Nvidia (open kernel module) for the RTX A1000 workstation. *
 
 ## Install
 
-Flash this ISO, or from any stock Fedora Kinoite 45:
+From any stock Fedora Kinoite 45 install (or any system you want to convert):
 
 ```bash
 sudo bootc switch ghcr.io/julvis/kinoite-nvidia:45 && sudo reboot

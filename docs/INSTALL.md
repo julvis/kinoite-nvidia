@@ -8,17 +8,12 @@ Goal: a Fedora Kinoite 45 desktop with working Nvidia drivers on the RTX A1000 P
 - Target PC: UEFI firmware, Nvidia RTX A1000
 - **Secure Boot: disabled** in firmware setup for now (stage 3 re-enables it properly)
 
-## Option A — flash the released ISO (recommended)
+## Install flow — stock Fedora Kinoite 45 ISO + switch
 
-1. Download the newest `kinoite-nvidia-vX.Y.Z-x86_64.iso` from [Releases](../../releases).
-2. Write it: `sudo dd if=kinoite-nvidia-*.iso of=/dev/disk-by-label-USB bs=8M status=progress oflag=sync` (or use Fedora Media Writer / Balena Etcher).
-3. Boot the USB, run the (web) installer as with stock Kinoite.
-4. First boot → verify (§ Verify).
-
-## Option B — stock Fedora Kinoite ISO + switch
-
-1. Install **stock Fedora Kinoite 45** from https://fedoraproject.org/atomic-desktops/kinoite/
-2. Then rebase the running system onto our image:
+1. Download the **official Fedora Kinoite 45** ISO: https://fedoraproject.org/atomic-desktops/kinoite/
+2. Write it to USB: `sudo dd if=Fedora-Kinoite-45-*.iso of=/dev/disk-by-label-USB bs=8M status=progress oflag=sync` (or Fedora Media Writer / Balena Etcher)
+3. Boot the USB, install as with stock Kinoite (wipe/select disks in the web installer)
+4. Switch the running system onto our image:
 
    ```bash
    sudo bootc switch ghcr.io/julvis/kinoite-nvidia:45
@@ -27,6 +22,8 @@ Goal: a Fedora Kinoite 45 desktop with working Nvidia drivers on the RTX A1000 P
 
    > The GHCR package is public (it inherits the repo's visibility). If you ever flip it
    > private, log in on the machine first: `podman login ghcr.io -u julvis`.
+
+5. First boot → verify (§ Verify).
 
 ## Verify
 

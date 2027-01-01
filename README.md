@@ -8,7 +8,7 @@
 | Tags | `:latest`, `:45` (daily builds), `:vX.Y.Z` (releases) |
 | Base | `quay.io/fedora/fedora-kinoite:45` (bootc) |
 | Next stage | [kinoite-extras](https://github.com/julvis/kinoite-extras) builds FROM this image |
-| Installer ISOs | [Releases](https://github.com/julvis/kinoite-nvidia/releases) (built on git tags) |
+| Install media | official Fedora Kinoite 45 ISO + `bootc switch` (docs/adr/0006) |
 
 ## What's inside
 
@@ -30,7 +30,7 @@ from a stock Fedora Kinoite 45 install — or flash a released ISO from the Rele
 ## How it builds
 
 - `build.yml` — on push + daily at 04:17 UTC: `podman build` → push `:latest` / `:45` to GHCR
-- `release.yml` — on `v*` tags: build, push, **titanoboa ISO**, GitHub Release with ISO + digests
+- `release.yml` — on `v*` tags: build, push, GitHub Release with image digests
 
 ## Fedora version bumps
 
